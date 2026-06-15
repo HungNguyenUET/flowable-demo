@@ -1,0 +1,6 @@
+plugins {
+    // Tự động phát hiện & tải JDK theo Java toolchain (vd Java 21) nếu máy chưa có
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'workflow-service'

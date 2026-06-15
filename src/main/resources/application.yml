@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: workflow-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/flowable}
+    username: ${DB_USERNAME:flowable}
+    password: ${DB_PASSWORD:flowable}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: false
+    open-in-view: false
+
+# Cấu hình Flowable engine (nhúng)
+flowable:
+  # Tự tạo/cập nhật schema ACT_* trong PostgreSQL khi khởi động
+  database-schema-update: true
+  # Tự deploy các file BPMN nằm trong classpath:/processes/ khi khởi động
+  check-process-definitions: true
+  process-definition-location-prefix: classpath*:/processes/
+  process-definition-location-suffixes:
+    - "**.bpmn20.xml"
+    - "**.bpmn"
+  # Bật history đầy đủ để truy vấn lịch sử phê duyệt
+  history-level: full
+  # Giai đoạn 1 chỉ dùng Process engine; tắt các engine khác cho gọn
+  cmmn:
+    enabled: false
+  dmn:
+    enabled: false
+  app:
+    enabled: false
+  idm:
+    enabled: false
+
+# Swagger / OpenAPI
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    org.flowable: INFO
+    com.bank.workflow: DEBUG

@@ -1,0 +1,57 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.3.5'
+    id 'io.spring.dependency-management' version '1.1.6'
+}
+
+group = 'com.bank'
+version = '0.0.1-SNAPSHOT'
+description = 'WorkFlow Service - Quản lý quy trình nghiệp vụ ngân hàng (Flowable)'
+
+java {
+    toolchain {
+        // Build & chạy trên Java 21 (foojay tự tải nếu máy chưa có), dù máy cài Java khác
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    flowableVersion = '7.1.0'
+    springdocVersion = '2.6.0'
+}
+
+dependencies {
+    // Spring Boot
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    // JPA cho dữ liệu nghiệp vụ (bảng business_trip_request)
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+    // Flowable - nhúng process engine vào Spring Boot, tự tạo schema ACT_* và auto-deploy BPMN
+    implementation "org.flowable:flowable-spring-boot-starter:${flowableVersion}"
+
+    // PostgreSQL driver
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // Swagger / OpenAPI UI
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+
+    // Lombok
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation "org.flowable:flowable-spring-boot-starter:${flowableVersion}"
+    // H2 cho test chạy nhanh, không cần PostgreSQL
+    testRuntimeOnly 'com.h2database:h2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

@@ -1,0 +1,27 @@
+# Cấu hình test: dùng H2 in-memory để chạy nhanh, không cần PostgreSQL
+spring:
+  datasource:
+    # MODE=LEGACY để H2 2.x nhận kiểu IDENTITY trong script DDL của Flowable
+    url: jdbc:h2:mem:flowable;DB_CLOSE_DELAY=-1;MODE=LEGACY
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+flowable:
+  database-schema-update: true
+  history-level: full
+  cmmn:
+    enabled: false
+  dmn:
+    enabled: false
+  app:
+    enabled: false
+  idm:
+    enabled: false
+
+logging:
+  level:
+    org.flowable: WARN

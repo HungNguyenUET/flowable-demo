@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"
+             typeLanguage="http://www.w3.org/2001/XMLSchema"
+             expressionLanguage="http://www.w3.org/1999/XPath"
+             targetNamespace="http://bank.com/workflow">
+
+    <!--
+      Quy trình phê duyệt đi công tác (giai đoạn 1).
+      Biến quy trình:
+        - businessTripId (Long): id đơn trong bảng domain (cũng là business key)
+        - requesterId (String): mã cán bộ trình đơn
+        - estimatedCost (Long): chi phí dự kiến (VND)
+        - approved (Boolean): kết quả của mỗi bước duyệt (do API truyền vào khi complete task)
+        - rejectReason (String): lý do từ chối
+      Phân công duyệt theo candidate group = vai trò (MANAGER / DIRECTOR).
+    -->
+    <process id="businessTripApproval" name="Phê duyệt đi công tác" isExecutable="true">
+
+        <startEvent id="start" name="Trình đơn đi công tác"/>
+        <sequenceFlow id="flow1" sourceRef="start" targetRef="managerApproval"/>
+
+        <!-- Bước 1: Quản lý trực tiếp duyệt -->
+        <userTask id="managerApproval" name="Quản lý duyệt" flowable:candidateGroups="MANAGER">
+            <documentation>Quản lý trực tiếp xem xét và phê duyệt đơn đi công tác.</documentation>
+        </userTask>
+        <sequenceFlow id="flow2" sourceRef="managerApproval" targetRef="gwManagerDecision"/>
+
+        <!-- Quản lý đồng ý hay từ chối? -->
+        <exclusiveGateway id="gwManagerDecision" name="Quản lý đồng ý?"/>
+        <sequenceFlow id="flowManagerRejected" sourceRef="gwManagerDecision" targetRef="endRejected">
+            <conditionExpression xsi:type="tFormalExpression">${approved == false}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowManagerApproved" sourceRef="gwManagerDecision" targetRef="gwNeedDirector">
+            <conditionExpression xsi:type="tFormalExpression">${approved == true}</conditionExpression>
+        </sequenceFlow>
+
+        <!-- Cần giám đốc duyệt không? (chi phí lớn) -->
+        <exclusiveGateway id="gwNeedDirector" name="Chi phí lớn?"/>
+        <sequenceFlow id="flowNeedDirector" sourceRef="gwNeedDirector" targetRef="directorApproval">
+            <conditionExpression xsi:type="tFormalExpression">${estimatedCost != null &amp;&amp; estimatedCost > 10000000}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowNoDirector" sourceRef="gwNeedDirector" targetRef="endApproved">
+            <conditionExpression xsi:type="tFormalExpression">${estimatedCost == null || estimatedCost &lt;= 10000000}</conditionExpression>
+        </sequenceFlow>
+
+        <!-- Bước 2: Giám đốc duyệt (chỉ khi chi phí lớn) -->
+        <userTask id="directorApproval" name="Giám đốc duyệt" flowable:candidateGroups="DIRECTOR">
+            <documentation>Giám đốc phê duyệt đơn đi công tác có chi phí lớn.</documentation>
+        </userTask>
+        <sequenceFlow id="flow3" sourceRef="directorApproval" targetRef="gwDirectorDecision"/>
+
+        <exclusiveGateway id="gwDirectorDecision" name="Giám đốc đồng ý?"/>
+        <sequenceFlow id="flowDirectorRejected" sourceRef="gwDirectorDecision" targetRef="endRejected">
+            <conditionExpression xsi:type="tFormalExpression">${approved == false}</conditionExpression>
+        </sequenceFlow>
+        <sequenceFlow id="flowDirectorApproved" sourceRef="gwDirectorDecision" targetRef="endApproved">
+            <conditionExpression xsi:type="tFormalExpression">${approved == true}</conditionExpression>
+        </sequenceFlow>
+
+        <!-- Kết thúc: đã duyệt -->
+        <endEvent id="endApproved" name="Đã duyệt">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${businessTripCompletionListener}"/>
+            </extensionElements>
+        </endEvent>
+
+        <!-- Kết thúc: bị từ chối -->
+        <endEvent id="endRejected" name="Bị từ chối">
+            <extensionElements>
+                <flowable:executionListener event="start" delegateExpression="${businessTripCompletionListener}"/>
+            </extensionElements>
+        </endEvent>
+
+    </process>
+</definitions>
